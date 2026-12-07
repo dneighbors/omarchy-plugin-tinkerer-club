@@ -84,6 +84,9 @@ Panel {
   // Coworking sessions (id|startsAt) whose LockIn offer was answered with
   // Start or Not now, kept in memory for as long as the shell runs.
   property var lockinOfferAnswered: ({})
+  // The coworking session (id|startsAt) whose offer Start is waiting on; it
+  // counts as answered only once the club confirms the LockIn started.
+  property string lockinOfferStartingKey: ""
   // True while the last lockIn.state read succeeded, so the offer never
   // shows over a LockIn this panel has not heard about.
   property bool lockinStateKnown: false
@@ -430,8 +433,10 @@ Panel {
   function startLockinForCoworking() {
     var session = root.lockinOffer
     if (session === null) return
-    root.answerLockinOffer(session)
     root.lockinStart(root.snippet(root.plain(session.title || "Coworking session"), 160))
+    // Answered only when the start succeeds: a start that never queued or
+    // that the club refused leaves the offer up for this session.
+    root.lockinOfferStartingKey = startProc.running ? root.coworkingKey(session) : ""
     root.selectView("lockin")
   }
 
@@ -656,7 +661,14 @@ Panel {
   }
 
   function applyLockinStart(data) {
+    var offerKey = root.lockinOfferStartingKey
+    root.lockinOfferStartingKey = ""
     if (data && data.ok === true) {
+      if (offerKey !== "") {
+        var answered = Object.assign({}, root.lockinOfferAnswered)
+        answered[offerKey] = true
+        root.lockinOfferAnswered = answered
+      }
       lockinErrorText = ""
       if (root.lockinWatchdogPending) {
         root.lockinWatchdogNotice = true
@@ -1046,7 +1058,7 @@ Panel {
     stdout: StdioCollector {
       onStreamFinished: {
         var data
-        try { data = JSON.parse(text) } catch (e) { return }
+        try { data = JSON.parse(text) } catch (e) { data = null }
         root.applyLockinStart(data)
       }
     }

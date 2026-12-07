@@ -56,6 +56,14 @@ if awk '/^  function startLockinForCoworking\(/ {t=1} t && /root.lockinStart\(ro
 else
   bad "Start begins a LockIn titled after the session and opens the LockIn tab"
 fi
+# Start marks the session answered only once the club confirms the start.
+if awk '/^  function startLockinForCoworking\(/ {t=1} t && /answerLockinOffer|lockinOfferAnswered/ {found=1} t && /^  }$/ {t=0} END {exit found}' "$panel" \
+    && grep -q 'root.lockinOfferStartingKey = startProc.running ? root.coworkingKey(session) : ""' "$panel" \
+    && awk '/^  function applyLockinStart\(/ {t=1} t && /answered\[offerKey\] = true/ {found=1} t && /^  }$/ {t=0} END {exit !found}' "$panel"; then
+  pass "Start answers the offer only after a successful start"
+else
+  bad "Start answers the offer only after a successful start"
+fi
 # Nothing starts a LockIn on its own: the only caller is the Start button.
 [ "$(grep -c 'startLockinForCoworking()' "$panel")" -eq 2 ] && pass "LockIn for coworking starts only from the button" || bad "LockIn for coworking starts only from the button"
 grep -q 'lockinStateKnown = false' "$panel" && pass "Panel forgets LockIn state without a key" || bad "Panel forgets LockIn state without a key"
