@@ -90,10 +90,13 @@ Panel {
   // True while the last lockIn.state read succeeded, so the offer never
   // shows over a LockIn this panel has not heard about.
   property bool lockinStateKnown: false
+  // True from an offer Start until its start answer has been applied: the
+  // start process can exit before its output is read.
+  readonly property bool lockinOfferStarting: startProc.running || lockinOfferStartingKey !== ""
   // The booked coworking session in progress that the panel offers a LockIn
   // for, or null. Never with a LockIn live or starting.
   readonly property var lockinOffer: root.lockinOfferFor(root.coworkingCue, root.lockinStateKnown,
-    root.lockinLive || startProc.running, root.lockinOfferAnswered)
+    root.lockinLive || root.lockinOfferStarting, root.lockinOfferAnswered)
   readonly property bool lockinOfferShown: lockinOffer !== null
   readonly property string lockinOfferText: "Coworking session in progress. Lock in too?"
   property string coworkingErrorText: ""
@@ -1297,7 +1300,7 @@ Panel {
           WidgetButton {
             bar: root.bar
             text: "Start"
-            enabled: !startProc.running && !finishProc.running
+            enabled: !root.lockinOfferStarting && !finishProc.running
             onPressed: function(buttonCode) {
               if (buttonCode === Qt.LeftButton)
                 root.startLockinForCoworking()

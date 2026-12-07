@@ -43,7 +43,9 @@ fi
 
 grep -q 'readonly property string lockinOfferText: "Coworking session in progress. Lock in too?"' "$panel" && pass "Panel offer text" || bad "Panel offer text"
 grep -q 'root.lockinOfferFor(root.coworkingCue, root.lockinStateKnown,' "$panel" && pass "Panel offer follows the coworking cue" || bad "Panel offer follows the coworking cue"
-grep -q 'root.lockinLive || startProc.running, root.lockinOfferAnswered)' "$panel" && pass "Panel offer hidden with a LockIn live or starting" || bad "Panel offer hidden with a LockIn live or starting"
+grep -q 'root.lockinLive || root.lockinOfferStarting, root.lockinOfferAnswered)' "$panel" && pass "Panel offer hidden with a LockIn live or starting" || bad "Panel offer hidden with a LockIn live or starting"
+grep -q 'readonly property bool lockinOfferStarting: startProc.running || lockinOfferStartingKey !== ""' "$panel" && pass "Panel offer stays hidden until a start answer is applied" || bad "Panel offer stays hidden until a start answer is applied"
+grep -q 'enabled: !root.lockinOfferStarting && !finishProc.running' "$panel" && pass "Panel offer Start disabled while a start is pending" || bad "Panel offer Start disabled while a start is pending"
 grep -q 'root.lockinStateKnown = data && data.ok === true' "$panel" && pass "Panel offers only after a good LockIn state read" || bad "Panel offers only after a good LockIn state read"
 grep -q 'visible: root.lockinOfferShown && (root.panelView === "coworking" || root.panelView === "lockin")' "$panel" && pass "Panel offer on the Coworking and LockIn tabs" || bad "Panel offer on the Coworking and LockIn tabs"
 grep -q 'text: root.plain(root.lockinOfferText)' "$panel" && pass "Panel offer text through plain()" || bad "Panel offer text through plain()"
