@@ -44,6 +44,8 @@ The panel has Feed, Notifications, Events, Coworking, Jobs, and LockIn. The tabs
 
 When a coworking session you booked starts within 15 minutes or is in progress, a small ring sits at the bottom right of the lobster, and the tooltip names the session and its start time. Clicking the lobster then opens the panel on the Coworking tab. The plugin looks for this on the quiet refresh, so the ring can appear or clear up to one refresh interval late; it clears when the session ends or leaves your list. A booked session with no end time stops cueing an hour after it starts.
 
+While a coworking session you booked is in progress and no LockIn is live, the Coworking and LockIn tabs show "Coworking session in progress. Lock in too?" with Start and Not now, and the ring's tooltip asks the same. Start begins a LockIn titled after the session and switches to the LockIn tab; the usual LockIn rules still apply, so a session longer than an hour keeps the LockIn rolling at the cap. Not now hides the question for that session until the shell restarts. Nothing starts a LockIn without your click. Before asking, the plugin checks the club for a LockIn you may have started on the web.
+
 When several of these apply, the tooltip and the marks on the lobster follow this order:
 
 1. A live club event: the red dot and the "Live now" tooltip. The unread badge or the LockIn countdown still shows beside the red dot.
