@@ -81,6 +81,18 @@ Panel {
     var when = at === "" ? "" : (coworkingCue.isLive === true ? " \u00b7 started " : " \u00b7 starts ") + at
     return root.plain(root.snippet(coworkingCue.title || "Coworking session", 60) + when)
   }
+  // Coworking sessions (id|startsAt) whose LockIn offer was answered with
+  // Start or Not now, kept in memory for as long as the shell runs.
+  property var lockinOfferAnswered: ({})
+  // True while the last lockIn.state read succeeded, so the offer never
+  // shows over a LockIn this panel has not heard about.
+  property bool lockinStateKnown: false
+  // The booked coworking session in progress that the panel offers a LockIn
+  // for, or null. Never with a LockIn live or starting.
+  readonly property var lockinOffer: root.lockinOfferFor(root.coworkingCue, root.lockinStateKnown,
+    root.lockinLive || startProc.running, root.lockinOfferAnswered)
+  readonly property bool lockinOfferShown: lockinOffer !== null
+  readonly property string lockinOfferText: "Coworking session in progress. Lock in too?"
   property string coworkingErrorText: ""
   property string coworkingStatusHint: ""
   property var jobs: []
@@ -106,7 +118,7 @@ Panel {
   }
   // Drop a previously fetched live event once the key goes away, since
   // refreshLive() stops running while unconfigured.
-  onConfiguredChanged: if (!configured) { liveEvent = null; events = []; coworkingMine = []; coworkingOpen = []; coworkingCue = null; jobs = []; jobsNewCount = 0 }
+  onConfiguredChanged: if (!configured) { liveEvent = null; events = []; coworkingMine = []; coworkingOpen = []; coworkingCue = null; lockinStateKnown = false; jobs = []; jobsNewCount = 0 }
   readonly property bool liveNow: liveEvent !== null && liveEvent.isLive === true
   readonly property string liveTitle: liveEvent ? String(liveEvent.title || "Live session") : ""
   readonly property bool lockinLive: lockinCurrent !== null
@@ -374,6 +386,12 @@ Panel {
       root.coworkingCue = data.cue && data.cue.id ? data.cue : null
       coworkingErrorText = ""
       coworkingStatusHint = ""
+      // A session of yours is in progress: check for a live LockIn (one
+      // started on the web too) before offering one.
+      var cue = root.coworkingCue
+      if (cue !== null && cue.isLive === true && !root.lockinLive
+          && root.lockinOfferAnswered[root.coworkingKey(cue)] !== true)
+        root.refreshLockinState()
     } else {
       // No answer, no cue: the bar never shows a stale or failed state.
       root.coworkingCue = null
@@ -384,6 +402,42 @@ Panel {
       errorText = coworkingErrorText
       statusHint = coworkingStatusHint
     }
+  }
+
+  function coworkingKey(session) {
+    return session ? String(session.id || "") + "|" + String(session.startsAt || "") : ""
+  }
+
+  // The offer rule: a booked session in progress, no LockIn live or
+  // starting (as last read from the club), and not answered for that
+  // session. tests/coworking-lockin.sh runs this function as shipped.
+  function lockinOfferFor(cue, stateKnown, lockinBusy, answered) {
+    if (!cue || cue.isLive !== true) return null
+    if (stateKnown !== true || lockinBusy === true) return null
+    var key = String(cue.id || "") + "|" + String(cue.startsAt || "")
+    if (answered && answered[key] === true) return null
+    return cue
+  }
+
+  function answerLockinOffer(session) {
+    var answered = Object.assign({}, root.lockinOfferAnswered)
+    answered[root.coworkingKey(session)] = true
+    root.lockinOfferAnswered = answered
+  }
+
+  // Start on the offer: a LockIn through the usual start path, titled after
+  // the coworking session, then the LockIn tab. Only ever from a click.
+  function startLockinForCoworking() {
+    var session = root.lockinOffer
+    if (session === null) return
+    root.answerLockinOffer(session)
+    root.lockinStart(root.snippet(root.plain(session.title || "Coworking session"), 160))
+    root.selectView("lockin")
+  }
+
+  // Not now: this session is not offered again.
+  function dismissLockinOffer() {
+    if (root.lockinOffer !== null) root.answerLockinOffer(root.lockinOffer)
   }
 
   // Opens the panel straight on the Coworking tab (the bar cue's click).
@@ -814,6 +868,7 @@ Panel {
   }
 
   function applyLockinState(data) {
+    root.lockinStateKnown = data && data.ok === true
     if (data && data.ok === true) {
       lockinCurrent = data.current || null
       lockinParticipants = Array.isArray(data.participants) ? data.participants : []
@@ -1209,6 +1264,42 @@ Panel {
           tabs: root.tabs
           current: root.panelView
           onSelected: function(view) { root.selectView(view) }
+        }
+
+        // The LockIn offer while a booked coworking session is in progress.
+        RowLayout {
+          width: parent.width
+          spacing: Style.space(8)
+          visible: root.lockinOfferShown && (root.panelView === "coworking" || root.panelView === "lockin")
+
+          Text {
+            Layout.fillWidth: true
+            textFormat: Text.PlainText
+            text: root.plain(root.lockinOfferText)
+            color: root.contentForeground
+            font.family: root.contentFontFamily
+            font.pixelSize: Style.font.body
+            elide: Text.ElideRight
+          }
+
+          WidgetButton {
+            bar: root.bar
+            text: "Start"
+            enabled: !startProc.running && !finishProc.running
+            onPressed: function(buttonCode) {
+              if (buttonCode === Qt.LeftButton)
+                root.startLockinForCoworking()
+            }
+          }
+
+          WidgetButton {
+            bar: root.bar
+            text: "Not now"
+            onPressed: function(buttonCode) {
+              if (buttonCode === Qt.LeftButton)
+                root.dismissLockinOffer()
+            }
+          }
         }
 
         RowLayout {

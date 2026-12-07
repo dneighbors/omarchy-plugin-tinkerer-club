@@ -29,6 +29,8 @@ BarWidget {
   readonly property bool showSessionCue: lockinLive && !opened && unreadCount <= 0
   readonly property bool coworkingSoon: panelItem ? panelItem.coworkingSoon === true : false
   readonly property string coworkingCueText: panelItem && panelItem.coworkingCueText ? String(panelItem.coworkingCueText) : ""
+  readonly property bool lockinOfferShown: panelItem ? panelItem.lockinOfferShown === true : false
+  readonly property string lockinOfferText: panelItem && panelItem.lockinOfferText ? String(panelItem.lockinOfferText) : ""
   // Below the live dot, the unread badge and the LockIn countdown; above the
   // new-activity dot.
   readonly property bool showCoworkingCue: coworkingSoon && !opened && !liveNow && unreadCount <= 0 && !lockinLive
@@ -129,7 +131,9 @@ BarWidget {
             : (root.showSessionCue
                 ? ("Tinkerer Club · LockIn " + root.formatDuration(root.lockinRemainingMs) + " remaining")
                 : (root.showCoworkingCue
-                    ? ("Tinkerer Club · Coworking: " + root.coworkingCueText)
+                    ? (root.lockinOfferShown
+                        ? ("Tinkerer Club · " + root.lockinOfferText + " · " + root.coworkingCueText)
+                        : ("Tinkerer Club · Coworking: " + root.coworkingCueText))
                     : "Tinkerer Club")))
 
     Rectangle {
