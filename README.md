@@ -88,19 +88,11 @@ That removes the plugin checkout. It does not delete your API key file.
 
 ## Develop
 
-BMAD Method is installed. Write epics in `_bmad-output/planning-artifacts/epics.md` and status in `_bmad-output/implementation-artifacts/sprint-status.yaml`. Benji list is Products -> Omarchy Plugins -> Tinkerer Club. Map: `docs/benji-map.yaml`.
-
-Add a story: append it to `epics.md` and `epics.source.yaml`, then:
-
-```sh
-node ~/Public/domain-buildplans/scripts/benji/benji_sync.mjs _bmad-output/planning-artifacts/epics.source.yaml
-```
-
-Paste the new Benji todo id onto the story and into `sprint-status.yaml`.
+Stories live in Keeper. An agent works from its Keeper brief.
 
 ```sh
 omarchy plugin validate .
-npx bmad-method@latest status
+tests/all.sh
 ```
 
 QML changes under `~/.config/omarchy/plugins/dneighbors.tinkerer-club/` reload on save. Force discovery with:
